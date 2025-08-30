@@ -1,0 +1,21 @@
+[package]
+name = "rust-ollama-studio"
+version = "0.1.0"
+edition = "2021"
+description = "A web-based interface for interacting with local Ollama installations"
+authors = ["Your Name <your.email@example.com>"]
+
+[dependencies]
+axum = "0.8.4"
+tokio = { version = "1.47", features = ["full"] }
+tower = "0.5.2"
+tower-http = { version = "0.6.6", features = ["fs", "cors", "trace"] }
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+futures-util = "0.3"
+tokio-stream = "0.1"
+async-stream = "0.3"

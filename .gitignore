@@ -1,0 +1,26 @@
+# Rust build artifacts
+/target
+
+# Compilation artifacts
+*.rcgu.o
+*.rlib
+
+# Development and backup files
+static/script_backup.js
+static/script_fixed.js
+static/*-test.html
+static/test.html
+
+# IDE and system files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.local

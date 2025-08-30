@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ollama Web Client</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="logo">🤖</span>
+                    Ollama Web Client
+                </h1>
+                <div class="connection-status" id="connection-status">
+                    <span class="status-indicator" id="status-indicator"></span>
+                    <span class="status-text" id="status-text">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Model Selection</h3>
+                    <div class="model-selector">
+                        <select id="model-select" disabled>
+                            <option value="">Loading models...</option>
+                        </select>
+                        <button id="refresh-models" class="btn btn-secondary" title="Refresh model list">
+                            <span class="icon">🔄</span>
+                        </button>
+                    </div>
+                    <div id="model-info" class="model-info hidden"></div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>Quick Actions</h3>
+                    <div class="quick-actions">
+                        <button id="clear-chat" class="btn btn-outline">
+                            <span class="icon">🗑️</span>
+                            Clear Chat
+                        </button>
+                        <button id="new-conversation" class="btn btn-outline">
+                            <span class="icon">➕</span>
+                            New Chat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chat Parameters Section -->
+                <div class="sidebar-section">
+                    <h3 class="section-title">
+                        <span>⚙️ Chat Parameters</span>
+                        <button id="parameters-toggle" class="btn-toggle" data-collapsed="true">▼</button>
+                    </h3>
+                    <div id="parameters-content" class="parameters-panel collapsed">
+                        <div class="parameter-group">
+                            <label for="temperature-slider">Temperature: <span id="temperature-value">0.7</span></label>
+                            <input type="range" id="temperature-slider" min="0" max="2" step="0.1" value="0.7" class="parameter-slider">
+                            <small>Controls randomness (0=deterministic, 2=very creative)</small>
+                        </div>
+                        
+                        <div class="parameter-group">
+                            <label for="top-p-slider">Top P: <span id="top-p-value">0.9</span></label>
+                            <input type="range" id="top-p-slider" min="0" max="1" step="0.05" value="0.9" class="parameter-slider">
+                            <small>Nucleus sampling threshold</small>
+                        </div>
+                        
+                        <div class="parameter-group">
+                            <label for="top-k-slider">Top K: <span id="top-k-value">40</span></label>
+                            <input type="range" id="top-k-slider" min="1" max="100" step="1" value="40" class="parameter-slider">
+                            <small>Limits token choices to top K candidates</small>
+                        </div>
+                        
+                        <div class="parameter-group">
+                            <label for="max-tokens-input">Max Tokens:</label>
+                            <input type="number" id="max-tokens-input" min="1" max="4096" value="2048" class="parameter-input">
+                            <small>Maximum tokens to generate</small>
+                        </div>
+                        
+                        <div class="parameter-group">
+                            <label for="repeat-penalty-slider">Repeat Penalty: <span id="repeat-penalty-value">1.1</span></label>
+                            <input type="range" id="repeat-penalty-slider" min="0.5" max="2" step="0.1" value="1.1" class="parameter-slider">
+                            <small>Penalty for repeating tokens</small>
+                        </div>
+                        
+                        <div class="parameter-presets">
+                            <label>Presets:</label>
+                            <div class="preset-buttons">
+                                <button class="preset-btn" data-preset="balanced">Balanced</button>
+                                <button class="preset-btn" data-preset="creative">Creative</button>
+                                <button class="preset-btn" data-preset="precise">Precise</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics Section -->
+                <div class="sidebar-section">
+                    <h3 class="section-title">
+                        <span>📊 Performance</span>
+                        <button id="performance-toggle" class="btn-toggle" data-collapsed="true">▼</button>
+                    </h3>
+                    <div id="performance-content" class="performance-panel collapsed">
+                        <div id="performance-metrics" class="metrics-display">
+                            <div class="metric">
+                                <span class="label">Tokens/sec:</span>
+                                <span class="value">--</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Response:</span>
+                                <span class="value">--</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Total tokens:</span>
+                                <span class="value">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conversation Management Section -->
+                <div class="sidebar-section">
+                    <h3 class="section-title">
+                        <span>💬 Conversations</span>
+                        <button id="conversations-toggle" class="btn-toggle" data-collapsed="true">▼</button>
+                    </h3>
+                    <div id="conversations-content" class="conversations-panel collapsed">
+                        <div class="conversation-actions">
+                            <button id="save-conversation-btn" class="btn btn-sm">Save Current</button>
+                            <button id="export-conversation-btn" class="btn btn-sm">Export</button>
+                        </div>
+                        <div id="conversation-history" class="conversation-list">
+                            <div class="empty-state">No saved conversations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>System Status</h3>
+                    <div class="status-info">
+                        <div class="status-item">
+                            <span class="label">Ollama:</span>
+                            <span id="ollama-status" class="value">Checking...</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="label">Models:</span>
+                            <span id="models-count" class="value">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="label">Server:</span>
+                            <span class="value connected">Connected</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Chat Area -->
+            <section class="chat-area">
+                <div class="chat-header">
+                    <h2 id="chat-title">Welcome to Ollama Web Client</h2>
+                    <p id="chat-subtitle">Select a model and start chatting</p>
+                </div>
+
+                <div class="chat-messages" id="chat-messages">
+                    <div class="welcome-message">
+                        <div class="welcome-icon">👋</div>
+                        <h3>Welcome to Ollama Web Client!</h3>
+                        <p>This is a modern web interface for interacting with your local Ollama installation.</p>
+                        
+                        <div class="feature-list">
+                            <h4>✨ Features:</h4>
+                            <ul>
+                                <li>🤖 Select from available Ollama models</li>
+                                <li>💬 Interactive chat interface</li>
+                                <li>🎛️ Real-time model status</li>
+                                <li>📱 Responsive design</li>
+                                <li>🔄 Automatic model discovery</li>
+                            </ul>
+                        </div>
+
+                        <div class="getting-started" id="getting-started">
+                            <h4>🚀 Getting Started:</h4>
+                            <ol id="setup-steps">
+                                <li>✅ Server is running</li>
+                                <li id="step-ollama">⏳ Checking Ollama connection...</li>
+                                <li id="step-models">⏳ Loading available models...</li>
+                                <li id="step-ready">⏳ Ready to chat!</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="input-container">
+                        <div class="input-wrapper">
+                            <textarea 
+                                id="message-input" 
+                                placeholder="Type your message here... (Shift+Enter for new line, Enter to send)"
+                                rows="3"
+                                disabled
+                            ></textarea>
+                            <button id="send-button" class="btn btn-primary" disabled>
+                                <span class="icon">📤</span>
+                                <span class="text">Send</span>
+                            </button>
+                        </div>
+                        <div class="input-footer">
+                            <div class="input-info">
+                                <span id="char-count">0 characters</span>
+                                <span class="separator">•</span>
+                                <span id="selected-model">No model selected</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <span>Ollama Web Client</span>
+                <span class="separator">•</span>
+                <span>Step 3: Frontend Implementation</span>
+                <span class="separator">•</span>
+                <a href="/health" target="_blank">Health Check</a>
+                <span class="separator">•</span>
+                <a href="/api/models" target="_blank">API</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loading-text">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="/static/script.js"></script>
+</body>
+</html>
